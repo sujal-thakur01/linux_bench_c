@@ -32,7 +32,7 @@ flowchart LR
     D --> E["Print table and<br/>write results/results.csv"]
 ```
 
-* **Why batches:** reading `clock_gettime` itself costs **14.88 ns** (about **15 ns**), which is slower than a **0.77 ns** call. Running a large batch spreads the timer cost across many calls.
+* **Why batches:** reading `clock_gettime` itself costs **14.88 ns**, which is slower than a 0.77 ns call. Running a large batch spreads the timer cost across many calls.
 * **Why median:** VM pauses or background work can spike a few samples and raise the mean, so the median shows the typical run.
 * **Why an empty asm memory clobber:** `asm volatile("" : : : "memory")` stops GCC from deleting the call loop or `memcpy` when nothing reads the output.
 
@@ -59,7 +59,7 @@ sequenceDiagram
     P->>P: read 1 byte from pipe B
 ```
 
-* One round trip is **2 context switches** plus **4 syscalls** (parent writes, child reads and writes back, parent reads).
+* One round trip is **2 context switches** plus 4 syscalls (parent writes, child reads and writes back, parent reads).
 * Both `pipe_roundtrip_1cpu` and `pipe_roundtrip_2cpu` pin parent and child with `sched_setaffinity`, either on the same CPU or on two different CPUs.
 
 ## Why each number looks this way
@@ -71,22 +71,22 @@ sequenceDiagram
 
 ### `syscall_getpid` (**129.67 ns**)
 *Walking to the bank counter costs the same even for a tiny question.*
-* Median is **129.67 ns**, about **168 times** `fn_call` (**0.77 ns**).
+* Median is **129.67 ns**, about 168 times `fn_call` (0.77 ns).
 * Uses `syscall(SYS_getpid)` so libc cannot cache the PID; the cost is the trip into the kernel and back.
 
 ### `fork_wait` vs `thread_create_join` (**83.10 µs** vs **36.83 µs**)
 *A thread is a new worker in the same office; `fork` builds a copy of the office.*
-* `fork_wait` takes **83.10 µs**, about **2.3 times** `thread_create_join` (**36.83 µs**).
+* `fork_wait` takes **83.10 µs**, about 2.3 times `thread_create_join` (36.83 µs).
 * `fork` copies page tables and process state; that cost grows with process memory, and this process is still small when the test runs.
 
 ### `pipe_roundtrip_1cpu` (**1.38 µs**)
 *Handing a note across a desk while sharing one chair.*
 * Median is **1.38 µs** for one full round trip on one pinned CPU.
-* A `getpid` syscall alone is about **130 ns** (**129.67 ns**) and one round trip has **4 syscalls**, so a good part of **1.38 µs** is syscall cost. This is an upper bound for the switch, not a number per single switch.
+* A `getpid` syscall alone is **129.67 ns** and one round trip has 4 syscalls, so a good part of 1.38 µs is syscall cost. This is an upper bound for the switch, not a number per single switch.
 
 ### `pipe_roundtrip_2cpu` (**22.08 µs**)
 *Waking a coworker in another room instead of across the desk.*
-* Median is **22.08 µs**, about **16 times** the 1 CPU case (**1.38 µs**).
+* Median is **22.08 µs**, about 16 times the 1 CPU case (1.38 µs).
 * Waking a blocked process on another CPU needs an interrupt to wake an idle core, and inside a VM that costs extra.
 
 ### `memcpy` (4 KB to 64 MB)
@@ -108,20 +108,20 @@ Computed as `bytes / median_ns` (KB and MB are 1024 based; GB/s means `10^9` byt
 | 64 MB | **49.0** |
 
 How to read it:
-* **4 KB to 64 KB** runs at about **85 to 90 GB/s** (**84.8 to 89.6 GB/s**); **256 KB and up** drops to about **49 to 51 GB/s** (**49.0 to 50.8 GB/s**).
-* A **64 KB** copy touches **128 KB** (source plus destination), matching the **128 KB** L1 data cache per performance core in third party M4 specs (Apple does not publish cache sizes and the VM hides them, see [`docs/sample_system_info.txt`](docs/sample_system_info.txt)).
-* A **256 KB** copy touches **512 KB** and spills out of L1. From **256 KB to 64 MB** it stays flat near **50 GB/s**, even past the **16 MB** L2, with no clear L2 to RAM step. My best guess is that one core pulling data from outside L1 is the limit, not RAM itself.
+* 4 KB to 64 KB runs at **84.8 to 89.6 GB/s**; 256 KB and up drops to 49.0 to 50.8 GB/s.
+* A 64 KB copy touches 128 KB (source plus destination), matching the **128 KB** L1 data cache per performance core in third party M4 specs (Apple does not publish cache sizes and the VM hides them, see [`docs/sample_system_info.txt`](docs/sample_system_info.txt)).
+* A 256 KB copy touches 512 KB and spills out of L1. From 256 KB to 64 MB it stays flat near **50 GB/s**, even past the 16 MB L2, with no clear L2 to RAM step. My best guess is that one core pulling data from outside L1 is the limit, not RAM itself.
 
 ### `mutex_uncontended` (**4.41 ns**)
 *A free key on a hook: you just take it.*
-* Median is **4.41 ns**, about **29 times** cheaper than `syscall_getpid` (**129.67 ns**).
+* Median is **4.41 ns**, about 29 times cheaper than `syscall_getpid` (129.67 ns).
 * The fast path is one atomic instruction in user space with no syscall.
 
 ### `mutex_contended_2threads` and `mutex_contended_4threads` (**37.18 ns** and **21.27 ns**)
 *Several people reaching for the same key, so someone often has to wait.*
 * Contended numbers are total wall time divided by total lock operations across all threads, so they show throughput, not the wait of one lock.
-* **2 threads** takes **37.18 ns** per lock, about **8.4 times** uncontended (**4.41 ns**): the cache line holding the lock bounces between cores, and a blocked thread sleeps with a `futex` syscall.
-* **4 threads** (**21.27 ns**) is lower than **2 threads**. That is not a bug: glibc mutexes are not fair, so one running thread can grab the lock again many times while others sleep, leaving more stretches with one thread running alone. Numbers are noisy between runs; thread creation sits inside each sample, though it is under **1 percent** (**0.50%** for 2 threads, **0.87%** for 4 threads).
+* 2 threads takes **37.18 ns** per lock, about 8.4 times uncontended (4.41 ns): the cache line holding the lock bounces between cores, and a blocked thread sleeps with a `futex` syscall.
+* 4 threads (**21.27 ns**) is lower than 2 threads. That is not a bug: glibc mutexes are not fair, so one running thread can grab the lock again many times while others sleep, leaving more stretches with one thread running alone. Numbers are noisy between runs; thread creation sits inside each sample, roughly 0.5% (2 threads) and 0.9% (4 threads) of the sample time, estimated from the `thread_create_join` median.
 
 ## Run it
 
@@ -142,8 +142,9 @@ Results land in `results/results.csv` and `results/system_info.txt`. A full run 
 
 **4. Run only some tests**
 ```bash
-docker run --rm linux_bench_c ./build/bench memcpy_4KB mutex_uncontended
+docker run --rm -v "$PWD/results:/app/results" linux_bench_c ./build/bench memcpy_4KB mutex_uncontended
 ```
+Without the `-v` mount the table still prints, but the CSV stays inside the container.
 
 **5. On a real Linux machine**
 ```bash
@@ -192,6 +193,8 @@ mutex_contended_4threads         10     800000      16.67      21.27      20.72
 linux_bench_c/
 ├── Makefile                 build, run, clean and docker targets
 ├── Dockerfile               Ubuntu 24.04 image with gcc and make
+├── README.md                project guide and benchmark notes
+├── LICENSE                  MIT license
 ├── src/
 │   ├── main.c               test list, CLI filter and run loop
 │   ├── bench.h              shared declarations
@@ -203,21 +206,22 @@ linux_bench_c/
 │   └── test_mutex.c         uncontended and contended mutex tests
 ├── tools/make_charts.py     draws charts from docs/sample_results.csv
 ├── docs/                    saved run, CSV, system info and chart PNGs
-└── results/                 output directory for results.csv and system_info.txt
+└── results/                 created by a run, gitignored, not in the repo
 ```
 
 ## What I learned
 
-* **The syscall boundary is expensive:** `syscall(SYS_getpid)` (**129.67 ns**) costs about **168 times** more than a function call (**0.77 ns**).
-* **Threads beat processes on setup cost:** creating and joining a thread (**36.83 µs**) takes under half the time of `fork` plus `wait` (**83.10 µs**).
-* **Cross CPU wakeups dominate pipe switches:** pinning parent and child to two CPUs raises a pipe round trip from **1.38 µs** to **22.08 µs**.
-* **Cache tiers show up in `memcpy`:** throughput stays at **84.8 to 89.6 GB/s** up to 64 KB, then drops to **49.0 to 50.8 GB/s** from 256 KB to 64 MB.
-* **Lock contention changes everything, and measuring is tricky:** an uncontended mutex stays in user space (**4.41 ns**), while contention adds cache bouncing and `futex` sleeps; accurate numbers need warmup, batches to hide the **14.88 ns** timer, and `asm volatile("" : : : "memory")` so the compiler cannot delete the work.
+* **The syscall boundary is expensive:** `syscall(SYS_getpid)` (**129.67 ns**) costs about 168 times more than a function call (0.77 ns).
+* **Threads beat processes on setup cost:** creating and joining a thread (**36.83 µs**) takes under half the time of `fork` plus `wait` (83.10 µs).
+* **Cross CPU wakeups dominate pipe switches:** pinning parent and child to two CPUs raises a pipe round trip from 1.38 µs to **22.08 µs**.
+* **Cache tiers show up in `memcpy`:** throughput stays at **84.8 to 89.6 GB/s** up to 64 KB, then drops to 49.0 to 50.8 GB/s from 256 KB to 64 MB.
+* **Lock contention changes everything:** an uncontended mutex stays in user space (**4.41 ns**), while contention adds cache bouncing and `futex` sleeps.
+* **Measuring is tricky:** accurate numbers need warmup, batches to hide the **14.88 ns** timer, and `asm volatile("" : : : "memory")` so the compiler cannot delete the work.
 
 ## Honest limits
 
 * **Linux VM on Apple Silicon.** Runs inside Docker Desktop's `7.0.14-linuxkit` `aarch64` VM, so numbers are indicative, not bare metal.
-* **VM CPUs are not tied to core types.** Linux inside the VM does not pin threads to performance or efficiency cores, and efficiency cores have smaller caches (**64 KB** L1 data, **4 MB** L2 per third party specs).
+* **VM CPUs are not tied to core types.** macOS decides which real core each VM CPU runs on, so a test can land on a performance or an efficiency core, and efficiency cores have smaller caches (64 KB L1 data, 4 MB L2 per third party specs).
 * **Cache sizes come from third party specs.** Apple does not publish cache sizes and the VM hides them.
 * **One saved run.** Numbers move by a few percent between runs.
 * **`fn_call` includes loop cost.** The **0.77 ns** result covers the loop add, compare, and branch too.
