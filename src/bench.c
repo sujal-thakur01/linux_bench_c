@@ -37,12 +37,61 @@ static void ensure_results_dir(void) {
     }
 }
 
-static void write_cache_size(FILE *f, const char *label, int name) {
-    long size = sysconf(name);
-    if (size <= 0) {
-        fprintf(f, "%s: unavailable\n", label);
+/* Strip trailing line endings so sysfs values fit cleanly on one output line. */
+static int read_sysfs_line(const char *path, char *buf, size_t len) {
+    FILE *f = fopen(path, "r");
+    size_t n;
+
+    if (!f) {
+        return 0;
+    }
+    if (fgets(buf, (int)len, f) == NULL) {
+        fclose(f);
+        return 0;
+    }
+    fclose(f);
+
+    n = strlen(buf);
+    while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r')) {
+        buf[--n] = '\0';
+    }
+    return n > 0;
+}
+
+static void write_cache_info(FILE *f) {
+    long line_size = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
+
+    /* Walk numeric indices in order because readdir order is arbitrary. */
+    for (int i = 0; i < 16; i++) {
+        char path[256];
+        char level[32] = "?";
+        char type[32] = "unknown";
+        char size[64];
+        struct stat st;
+
+        snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu0/cache/index%d", i);
+        if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode)) {
+            continue;
+        }
+
+        snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu0/cache/index%d/level", i);
+        read_sysfs_line(path, level, sizeof(level));
+
+        snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu0/cache/index%d/type", i);
+        read_sysfs_line(path, type, sizeof(type));
+
+        snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu0/cache/index%d/size", i);
+        if (read_sysfs_line(path, size, sizeof(size))) {
+            fprintf(f, "cache_index%d: L%s %s, %s\n", i, level, type, size);
+        } else {
+            fprintf(f, "cache_index%d: L%s %s, size not exposed in this VM\n", i, level, type);
+        }
+    }
+
+    if (line_size > 0) {
+        fprintf(f, "l1_dcache_line_bytes: %ld\n", line_size);
     } else {
-        fprintf(f, "%s: %ld\n", label, size);
+        fprintf(f, "l1_dcache_line_bytes: unavailable\n");
     }
 }
 
@@ -79,9 +128,7 @@ static void write_system_info(const struct utsname *uts, long cpus) {
             uts->sysname, uts->nodename, uts->release, uts->version, uts->machine);
     fprintf(f, "cpus: %ld\n", cpus);
     fprintf(f, "gcc: %s\n", gcc_ver);
-    write_cache_size(f, "l1_dcache_bytes", _SC_LEVEL1_DCACHE_SIZE);
-    write_cache_size(f, "l2_cache_bytes", _SC_LEVEL2_CACHE_SIZE);
-    write_cache_size(f, "l3_cache_bytes", _SC_LEVEL3_CACHE_SIZE);
+    write_cache_info(f);
     fclose(f);
 }
 

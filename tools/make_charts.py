@@ -90,7 +90,7 @@ def make_overview_chart(results: dict[str, float], out_path: Path) -> None:
             fontsize=11,
         )
 
-    ax.set_xlabel("Median Latency (ns, log scale)", fontsize=12)
+    ax.set_xlabel("Median time per operation (ns, log scale)", fontsize=12)
     ax.set_title("Linux Benchmark Overview (Fastest to Slowest)", fontsize=14, pad=12)
     ax.tick_params(axis="x", labelsize=11)
     ax.grid(axis="x", linestyle="--", alpha=0.35)

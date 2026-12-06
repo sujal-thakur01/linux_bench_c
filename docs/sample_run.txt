@@ -1,21 +1,21 @@
 System: Linux 7.0.14-linuxkit, arch aarch64, 12 CPUs
-timer cost: 13.24 ns
+timer cost: 14.88 ns
 
 test                        samples      batch    min(ns) median(ns)   mean(ns)
-fn_call                          30    1000000       0.76       0.78       0.80
-syscall_getpid                   30    1000000     120.32     129.09     127.89
-thread_create_join             1000          1   18333.00   34312.50   34305.03
-fork_wait                       500          1   53833.00   80958.00   84385.25
-pipe_roundtrip_1cpu              20      10000    1270.84    1318.84    1323.78
-pipe_roundtrip_2cpu              20      10000   21372.67   22373.57   22353.26
-memcpy_4KB                       20      16384      41.42      45.46      45.50
-memcpy_16KB                      20       4096     165.75     177.27     183.93
-memcpy_64KB                      20       1024     687.01     733.79     744.25
-memcpy_256KB                     20        256    4651.86    5176.76    5184.73
-memcpy_1MB                       20         64   19383.47   20642.91   20890.85
-memcpy_4MB                       20         16   73664.06   81919.28   82287.89
-memcpy_16MB                      20          4  307125.00  325562.62  327283.35
-memcpy_64MB                      20          1 1304834.00 1479958.00 1484137.45
-mutex_uncontended                30    1000000       4.20       4.30       4.44
-mutex_contended_2threads         10     400000      16.25      34.95      36.51
-mutex_contended_4threads         10     800000      14.98      21.17      21.84
+fn_call                          30    1000000       0.67       0.77       0.76
+syscall_getpid                   30    1000000     124.18     129.67     128.73
+thread_create_join             1000          1   25000.00   36833.00   38517.58
+fork_wait                       500          1   59583.00   83104.50   86063.22
+pipe_roundtrip_1cpu              20      10000    1294.45    1382.31    1371.39
+pipe_roundtrip_2cpu              20      10000   21033.87   22082.92   21961.28
+memcpy_4KB                       20      16384      45.20      45.97      46.64
+memcpy_16KB                      20       4096     163.25     182.77     184.91
+memcpy_64KB                      20       1024     754.76     772.79     780.52
+memcpy_256KB                     20        256    5231.93    5296.06    5336.36
+memcpy_1MB                       20         64   20448.56   20913.09   21050.29
+memcpy_4MB                       20         16   75528.62   82527.34   82700.77
+memcpy_16MB                      20          4  317812.50  331536.50  336366.15
+memcpy_64MB                      20          1 1320250.00 1368541.50 1408485.40
+mutex_uncontended                30    1000000       4.20       4.41       4.55
+mutex_contended_2threads         10     400000      19.44      37.18      37.08
+mutex_contended_4threads         10     800000      16.67      21.27      20.72
