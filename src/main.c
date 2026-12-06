@@ -1,16 +1,25 @@
 #include <string.h>
 #include "bench.h"
 
+typedef int (*setup_fn)(void);
+typedef void (*cleanup_fn)(void);
+
 struct test_case {
     const char *name;
+    setup_fn setup;
     bench_fn fn;
+    cleanup_fn cleanup;
     long batch;
     int samples;
 };
 
 static const struct test_case tests[] = {
-    { "fn_call", test_fn_call, 1000000L, 30 },
-    { "syscall_getpid", test_syscall_getpid, 1000000L, 30 }
+    { "fn_call", NULL, test_fn_call, NULL, 1000000L, 30 },
+    { "syscall_getpid", NULL, test_syscall_getpid, NULL, 1000000L, 30 },
+    { "thread_create_join", NULL, test_thread_create_join, NULL, 1L, 1000 },
+    { "fork_wait", NULL, test_fork_wait, NULL, 1L, 500 },
+    { "pipe_roundtrip_1cpu", test_pipe_setup_1cpu, test_pipe_roundtrip, test_pipe_cleanup, 10000L, 20 },
+    { "pipe_roundtrip_2cpu", test_pipe_setup_2cpu, test_pipe_roundtrip, test_pipe_cleanup, 10000L, 20 }
 };
 
 static int should_run(const char *name, int argc, char **argv) {
@@ -33,7 +42,13 @@ int main(int argc, char **argv) {
 
     for (int i = 0; i < count; i++) {
         if (should_run(tests[i].name, argc, argv)) {
+            if (tests[i].setup && tests[i].setup() != 0) {
+                continue;
+            }
             bench_run(tests[i].name, tests[i].fn, tests[i].batch, tests[i].samples);
+            if (tests[i].cleanup) {
+                tests[i].cleanup();
+            }
         }
     }
     return 0;

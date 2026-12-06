@@ -1,8 +1,8 @@
 CC = gcc
 CFLAGS = -O2 -Wall -Wextra -pthread
 TARGET = build/bench
-SRCS = src/main.c src/bench.c src/test_call.c
-OBJS = build/main.o build/bench.o build/test_call.o
+SRCS = src/main.c src/bench.c src/test_call.c src/test_proc.c src/test_pipe.c
+OBJS = build/main.o build/bench.o build/test_call.o build/test_proc.o build/test_pipe.o
 
 .PHONY: all run clean docker
 
