@@ -37,6 +37,15 @@ static void ensure_results_dir(void) {
     }
 }
 
+static void write_cache_size(FILE *f, const char *label, int name) {
+    long size = sysconf(name);
+    if (size <= 0) {
+        fprintf(f, "%s: unavailable\n", label);
+    } else {
+        fprintf(f, "%s: %ld\n", label, size);
+    }
+}
+
 static void write_system_info(const struct utsname *uts, long cpus) {
     FILE *f = fopen("results/system_info.txt", "w");
     FILE *gcc_pipe;
@@ -70,6 +79,19 @@ static void write_system_info(const struct utsname *uts, long cpus) {
             uts->sysname, uts->nodename, uts->release, uts->version, uts->machine);
     fprintf(f, "cpus: %ld\n", cpus);
     fprintf(f, "gcc: %s\n", gcc_ver);
+    write_cache_size(f, "l1_dcache_bytes", _SC_LEVEL1_DCACHE_SIZE);
+    write_cache_size(f, "l2_cache_bytes", _SC_LEVEL2_CACHE_SIZE);
+    write_cache_size(f, "l3_cache_bytes", _SC_LEVEL3_CACHE_SIZE);
+    fclose(f);
+}
+
+static void reset_csv(void) {
+    /* Full runs replace old data cleanly while filtered runs append new rows. */
+    FILE *f = fopen("results/results.csv", "w");
+    if (!f) {
+        perror("fopen results/results.csv");
+        exit(1);
+    }
     fclose(f);
 }
 
@@ -91,7 +113,7 @@ static void append_csv(const char *name, int samples, long batch,
     fclose(f);
 }
 
-void bench_init(void) {
+void bench_init(int full_run) {
     struct utsname uts;
     long cpus = sysconf(_SC_NPROCESSORS_ONLN);
 
@@ -100,6 +122,9 @@ void bench_init(void) {
         exit(1);
     }
     ensure_results_dir();
+    if (full_run) {
+        reset_csv();
+    }
     write_system_info(&uts, cpus);
 
     printf("System: %s %s, arch %s, %ld CPUs\n",
@@ -166,11 +191,11 @@ void bench_run(const char *name, bench_fn fn, long batch, int samples) {
     mean_ns = sum / (double)samples;
 
     if (!header_printed) {
-        printf("%-18s %8s %10s %10s %10s %10s\n",
+        printf("%-26s %8s %10s %10s %10s %10s\n",
                "test", "samples", "batch", "min(ns)", "median(ns)", "mean(ns)");
         header_printed = 1;
     }
-    printf("%-18s %8d %10ld %10.2f %10.2f %10.2f\n",
+    printf("%-26s %8d %10ld %10.2f %10.2f %10.2f\n",
            name, samples, batch, min_ns, median_ns, mean_ns);
 
     append_csv(name, samples, batch, min_ns, median_ns, mean_ns);

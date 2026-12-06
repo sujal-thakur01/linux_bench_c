@@ -1,0 +1,7 @@
+date: 2026-12-06 21:05:04 UTC
+uname: Linux 63db3e436b34 7.0.14-linuxkit #1 SMP PREEMPT Tue Nov 10 17:08:40 UTC 2026 aarch64
+cpus: 12
+gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+l1_dcache_bytes: unavailable
+l2_cache_bytes: unavailable
+l3_cache_bytes: unavailable
